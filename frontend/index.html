@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid Deadlock Detection & Resource Allocation System</title>
+    <link rel="stylesheet" href="style.css">
+    <meta name="description"
+        content="An interactive simulator for deadlock avoidance (Banker's algorithm), detection & recovery (Cycle detection), and prevention policies in Operating Systems.">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="glass-panel">
+            <div class="logo-section">
+                <h1>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round" style="color: #8b5cf6;">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="m4.93 4.93 4.24 4.24"></path>
+                        <path d="m14.83 9.17 4.24-4.24"></path>
+                        <path d="m14.83 14.83 4.24 4.24"></path>
+                        <path d="m9.17 14.83-4.24 4.24"></path>
+                        <circle cx="12" cy="12" r="4"></circle>
+                    </svg>
+                    ANTIGRAVITY DEADLOCK ENGINE
+                </h1>
+                <p>Hybrid Deadlock Avoidance, Detection & Prevention System</p>
+            </div>
+
+            <div class="mode-switcher" id="modeSwitcher">
+                <button class="mode-btn active" data-strategy="avoidance" id="btnAvoidance">Avoidance
+                    (Banker's)</button>
+                <button class="mode-btn" data-strategy="detection" id="btnDetection">Detection & Recovery</button>
+                <button class="mode-btn" data-strategy="prevention" id="btnPrevention">Deadlock Prevention</button>
+            </div>
+        </header>
+
+        <!-- PRESETS & CONFIG BAR -->
+        <div class="preset-bar glass-panel"
+            style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 20px;">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="preset-btn" id="presetSafe">Preset 1: Safe Banker's</button>
+                <button class="preset-btn" id="presetUnsafe">Preset 2: Unsafe Banker's</button>
+                <button class="preset-btn" id="presetDeadlock">Preset 3: Deadlock Cycle</button>
+                <button class="preset-btn" id="presetPrevention">Preset 4: Prevention Demo</button>
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn btn-secondary" id="btnExportConfig" style="padding: 6px 12px; font-size: 11px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        style="margin-right: 4px;">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    Export JSON
+                </button>
+                <label for="importConfigInput" class="btn btn-secondary"
+                    style="padding: 6px 12px; font-size: 11px; margin: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    Import JSON
+                </label>
+                <input type="file" id="importConfigInput" style="display: none;" accept=".json">
+            </div>
+        </div>
+
+        <!-- MAIN DASHBOARD GRID -->
+        <div class="dashboard-grid">
+
+            <!-- LEFT COLUMN: SYSTEM SETUP & MATRIX EDITORS -->
+            <div class="column">
+
+                <!-- Process Manager -->
+                <div class="glass-panel">
+                    <h2 class="section-title">Processes <span class="badge"
+                            style="background: rgba(139, 92, 246, 0.2); color: var(--accent-purple);"
+                            id="procCountBadge">0</span></h2>
+
+                    <div style="max-height: 140px; overflow-y: auto; margin-bottom: 12px;" id="processList">
+                        <!-- Dynamic list of processes -->
+                    </div>
+
+                    <form id="addProcessForm" onsubmit="return false;" class="form-row">
+                        <input type="text" id="newProcName" placeholder="P_name" class="form-control"
+                            style="width: 70px;" required>
+                        <input type="number" id="newProcPriority" placeholder="Pri" class="form-control"
+                            style="width: 50px;" min="1" max="10" value="1">
+                        <button type="submit" class="btn btn-primary" style="padding: 8px 12px;">+ Proc</button>
+                    </form>
+                </div>
+
+                <!-- Resource Manager -->
+                <div class="glass-panel">
+                    <h2 class="section-title">Resources <span class="badge"
+                            style="background: rgba(6, 182, 212, 0.2); color: var(--accent-cyan);"
+                            id="resCountBadge">0</span></h2>
+
+                    <div style="max-height: 140px; overflow-y: auto; margin-bottom: 12px;" id="resourceList">
+                       
+                    </div>
+
+                    <form id="addResourceForm" onsubmit="return false;" class="form-row">
+                        <input type="text" id="newResName" placeholder="R_name" class="form-control"
+                            style="width: 70px;" required>
+                        <input type="number" id="newResTotal" placeholder="Total" class="form-control"
+                            style="width: 60px;" min="1" max="15" value="4" required>
+                        <button type="submit" class="btn btn-primary" style="padding: 8px 12px;">+ Res</button>
+                    </form>
+                </div>
+
+                <!-- Matrix Editor Table -->
+                <div class="glass-panel" style="flex-grow: 1;">
+                    <h2 class="section-title">System Allocation Matrices</h2>
+
+                    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                        <button class="btn btn-secondary active" id="btnAllocMatrix"
+                            style="flex: 1; padding: 4px; font-size: 11px;">Allocation</button>
+                        <button class="btn btn-secondary" id="btnMaxMatrix"
+                            style="flex: 1; padding: 4px; font-size: 11px;">Max Demand</button>
+                        <button class="btn btn-secondary" id="btnNeedMatrix"
+                            style="flex: 1; padding: 4px; font-size: 11px;">Need</button>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="state-table" id="matrixTable">
+                            <thead>
+                               
+                            </thead>
+                            <tbody>
+                               
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- CENTER COLUMN: VISUALIZER & DYNAMIC GRAPH -->
+            <div class="column" style="flex-grow: 2;">
+
+                <div class="glass-panel visualizer-card">
+                    <h2 class="section-title">
+                        Resource Allocation Graph (RAG)
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <button class="btn btn-primary" id="btnStartDebugger"
+                                style="padding: 4px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px;">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5">
+                                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                </svg>
+                                Visual Walkthrough
+                            </button>
+                            <span class="badge"
+                                style="background: rgba(139, 92, 246, 0.2); color: var(--accent-purple);"
+                                id="activeStrategyBadge">Avoidance (Banker's)</span>
+                        </div>
+                    </h2>
+
+                    <!-- Algorithm Debugger Control Bar -->
+                    <div class="debugger-panel" id="debuggerPanel" style="display: none;">
+                        <div class="debugger-header">
+                            <span class="debugger-title">Algorithm Step Debugger</span>
+                            <span class="debugger-counter" id="dbgCounter">Step 0 / 0</span>
+                        </div>
+                        <div class="debugger-body">
+                            <p class="debugger-msg" id="dbgMsg">Initialization state...</p>
+                            <div class="debugger-controls">
+                                <button class="btn btn-secondary" id="dbgPrevBtn"
+                                    style="padding: 4px 8px; font-size: 11px;">Prev</button>
+                                <button class="btn btn-primary" id="dbgPlayBtn"
+                                    style="padding: 4px 8px; font-size: 11px;">Auto Play</button>
+                                <button class="btn btn-secondary" id="dbgNextBtn"
+                                    style="padding: 4px 8px; font-size: 11px;">Next</button>
+                                <button class="btn btn-danger" id="dbgExitBtn"
+                                    style="padding: 4px 8px; font-size: 11px;">Exit</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Graph Canvas -->
+                    <div class="svg-canvas-container">
+                        <svg id="rag-svg"></svg>
+                    </div>
+
+                    <!-- Status Display -->
+                    <div class="status-display safe" id="systemStatusDisplay">
+                        System State: Safe
+                    </div>
+
+                    <!-- Backend Verification -->
+                    <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
+                        <button class="btn btn-secondary" id="btnVerifyBackend"
+                            style="padding:6px 12px; font-size:11px;">
+                            🔗 Verify with Python Backend
+                        </button>
+                        <span id="backendStatusIndicator" style="font-size:11px; color: var(--text-secondary);">
+                            Backend not checked yet
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Resource Utilization & System Health -->
+                <div class="glass-panel analytics-card">
+                    <h2 class="section-title">Resource Utilization & Health Analytics</h2>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div>
+                            <h3 style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">Resource
+                                Utilization Rate</h3>
+                            <div id="analyticsUtilizationList" style="display: flex; flex-direction: column; gap: 8px;">
+                                <!-- Dynamic progress bars -->
+                            </div>
+                        </div>
+                        <div
+                            style="display: flex; flex-direction: column; justify-content: center; align-items: center; border-left: 1px solid var(--border-color); padding-left: 15px;">
+                            <span
+                                style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">Vulnerability
+                                Rating</span>
+                            <span id="healthVulnerabilityBadge"
+                                style="font-size: 18px; font-weight: 800; margin: 4px 0; color: var(--accent-green); padding: 2px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.1);">SECURE</span>
+                            <span id="healthVulnerabilityDesc"
+                                style="font-size: 11.5px; color: var(--text-secondary); text-align: center;">All
+                                allocations are safe. A valid execution sequence is guaranteed.</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN: SIMULATOR ACTIONS & RECOVERY -->
+            <div class="column">
+
+                <!-- Strategy Controls Panel -->
+                <div class="glass-panel" id="preventionSettingsPanel" style="display: none;">
+                    <h2 class="section-title">Prevention Constraints</h2>
+                    <p style="font-size: 11.5px; color: var(--text-secondary); margin-bottom: 8px;">
+                        Deadlock Prevention eliminates one of the Coffman conditions. Select a policy below:
+                    </p>
+                    <div class="sub-mode-container" id="preventionModes">
+                        <button class="sub-mode-btn active" data-prevention="ordering" id="btnOrderPrev">Resource
+                            Ordering</button>
+                        <button class="sub-mode-btn" data-prevention="hold_and_wait" id="btnHoldWaitPrev">Hold &amp;
+                            Wait Prevention</button>
+                    </div>
+                    <div class="explain-panel" id="preventionPolicyExplanation" style="margin-top: 8px;">
+                        <strong>Resource Ordering:</strong> Imposes a strict linear ordering on resources (R0 &lt; R1
+                        &lt; R2). Processes must request resources only in increasing order.
+                    </div>
+                </div>
+
+                <!-- Transaction / Event Creator Form -->
+                <div class="glass-panel">
+                    <h2 class="section-title">Trigger Action</h2>
+
+                    <form id="actionForm" onsubmit="return false;">
+                        <div class="form-group">
+                            <label for="actionProcessSelect">Select Process</label>
+                            <select id="actionProcessSelect" class="form-control">
+                                <!-- Dynamic options -->
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Resource Vectors</label>
+                            <div id="actionResourceInputs" style="display: flex; flex-direction: column; gap: 6px;">
+                                <!-- Dynamic resource input rows -->
+                            </div>
+                        </div>
+
+                        <div class="form-row" style="margin-top: 15px;">
+                            <button type="button" class="btn btn-success" style="flex: 1;"
+                                id="btnTriggerRequest">Request</button>
+                            <button type="button" class="btn btn-danger" style="flex: 1;"
+                                id="btnTriggerRelease">Release</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Simulation Loop Controller -->
+                <div class="glass-panel">
+                    <h2 class="section-title">Auto Simulation</h2>
+                    <div class="sim-speed">
+                        <span>Speed:</span>
+                        <input type="range" id="simSpeedSlider" min="500" max="3000" step="250" value="1500">
+                        <span id="speedValLabel">1.5s</span>
+                    </div>
+
+                    <div class="sim-controls">
+                        <button class="btn btn-secondary" id="btnStepSim" title="Run single step of random requests">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5">
+                                <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                                <line x1="19" y1="5" x2="19" y2="19"></line>
+                            </svg>
+                            Step
+                        </button>
+                        <button class="btn btn-primary" id="btnPlaySim">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5">
+                                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                            </svg>
+                            Auto Run
+                        </button>
+                        <button class="btn btn-secondary" id="btnResetSim">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recovery & State Explain Box -->
+                <div class="glass-panel" style="flex-grow: 1;">
+                    <h2 class="section-title">Engine Analysis</h2>
+                    <div class="explain-panel" id="engineExplainer">
+                        Select a preset or trigger resource requests to see safety calculations in real-time.
+                    </div>
+
+                    <!-- Recovery Actions (Only shows in Deadlock Detection mode) -->
+                    <div id="recoveryContainer"
+                        style="display: none; margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 12px;">
+                        <h3 style="font-size: 13px; color: var(--accent-red); margin-bottom: 6px;">Deadlock Recovery
+                            Panel</h3>
+                        <div class="recovery-action-list" id="recoveryActionList">
+                            <!-- Dynamic recovery controls -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- TIME TRAVEL TIMELINE -->
+        <div class="glass-panel timeline-card" style="margin-top: 10px; margin-bottom: 10px; width: 100%;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h3
+                    style="font-size: 13px; font-weight: 700; color: var(--text-primary); margin: 0; display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        style="color: var(--accent-purple);">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    Simulation Timeline Scrubber (Time Travel Debugging)
+                </h3>
+                <span style="font-size: 11px; font-family: var(--font-mono); color: var(--accent-purple);"
+                    id="timelineStepLabel">Step 0 / 0 (Live State)</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <button class="btn btn-secondary" id="btnTimelineBack" style="padding: 4px 8px; font-size: 11px;">&larr;
+                    Step Back</button>
+                <input type="range" id="timelineSlider" min="0" max="0" value="0"
+                    style="flex-grow: 1; accent-color: var(--accent-purple); height: 6px; cursor: pointer; border-radius: 4px;">
+                <button class="btn btn-secondary" id="btnTimelineForward"
+                    style="padding: 4px 8px; font-size: 11px;">Step Fwd &rarr;</button>
+                <button class="btn btn-primary" id="btnTimelineLive" style="padding: 4px 10px; font-size: 11px;">Go
+                    Live</button>
+            </div>
+        </div>
+
+        <!-- LOG CARD (BOTTOM PANEL) -->
+        <div class="glass-panel log-card">
+            <h2 class="section-title" style="margin-bottom: 8px;">
+                System Event Log
+                <button class="btn btn-secondary" id="btnClearLogs" style="padding: 2px 8px; font-size: 10px;">Clear
+                    Console</button>
+            </h2>
+            <div class="log-terminal" id="logTerminal">
+                <!-- Terminal style entries -->
+            </div>
+        </div>
+        <!-- ================= FOOTER ================= -->
+        <footer class="system-footer">
+
+            <div class="footer-title">
+                <h2>System Intelligence Center</h2>
+                <p>Hybrid Deadlock Detection & Resource Allocation System</p>
+            </div>
+
+            <div class="footer-grid">
+
+                <!-- Card 1 -->
+                <div class="footer-card">
+                    <div class="footer-icon">🛡️</div>
+
+                    <h3>Deadlock Prevention</h3>
+
+                    <ul>
+                        <li>Maintain Safe Sequence</li>
+                        <li>Avoid Circular Wait</li>
+                        <li>Release Unused Resources</li>
+                        <li>Allocate Efficiently</li>
+                    </ul>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="footer-card">
+                    <div class="footer-icon">📊</div>
+                    <h3>Resource Analytics</h3>
+                    <div class="footer-progress">
+                        <span>CPU</span>
+                        <div class="progress">
+                            <div class="fill cpu"></div>
+                        </div>
+                    </div>
+                    <div class="footer-progress">
+                        <span>Memory</span>
+                        <div class="progress">
+                            <div class="fill memory"></div>
+                        </div>
+                    </div>
+
+                    <div class="footer-progress">
+                        <span>Resources</span>
+                        <div class="progress">
+                            <div class="fill resource"></div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Card 3 -->
+                <div class="footer-card">
+                    <div class="footer-icon">⚡</div>
+                    <h3>Performance</h3>
+                    <div class="stat-box">
+                        <div>
+                            <h4 id="throughput">96%</h4>
+                            <span>Throughput</span>
+                        </div>
+                        <div>
+                            <h4 id="efficiency">91%</h4>
+                            <span>Efficiency</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Card 4 -->
+                <div class="footer-card">
+                    <div class="footer-icon">📘</div>
+                    <h3>Simulation Guide</h3>
+                    <ol>
+
+                        <li>Create Processes</li>
+                        <li>Add Resources</li>
+                        <li>Allocate Matrix</li>
+                        <li>Run Algorithm</li>
+                        <li>Analyze Result</li>
+                    </ol>
+                </div>
+
+            </div>
+
+            <div class="footer-bottom">
+
+                © 2026 Hybrid Deadlock Detection & Resource Allocation System
+
+                <span id="liveClock"></span>
+
+            </div>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+    <!-- Interactive HTML Tooltip -->
+    <div id="rag-tooltip" class="rag-tooltip"
+        style="opacity: 0; pointer-events: none; position: absolute; z-index: 1000;"></div>
+</body>
+
+</html>
